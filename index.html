@@ -231,7 +231,7 @@
       <div class="flex items-center justify-between border-b border-slate-800 pb-3">
         <div>
           <h2 id="admin-panel-heading" class="text-base sm:text-lg font-black text-purple-400">&#128273; Admin Control Panel</h2>
-          <p class="text-xs text-slate-400 mt-0.5">Manage universal holidays, branch CR permissions, and temporary date-specific lecture overrides.</p>
+          <p class="text-xs text-slate-400 mt-0.5">Manage universal holidays, branch CR permissions, temporary date-specific overrides, and registered students.</p>
         </div>
       </div>
 
@@ -297,6 +297,54 @@
             <button id="btn-clear-date-override" type="button" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 font-bold text-xs py-2.5 px-3 rounded-xl transition">Restore Default</button>
           </div>
           <div id="override-status-msg" class="text-xs text-emerald-400 font-bold"></div>
+        </div>
+      </div>
+
+      <!-- 3. Super Admin Registered Students Directory (Only visible to Super Admin) -->
+      <div id="super-admin-users-box" class="bg-slate-950/90 border border-slate-800 rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-xs font-black uppercase tracking-wider text-emerald-400">3. Registered Students Directory</span>
+              <span id="admin-users-count-badge" class="text-[10px] font-black px-2 py-0.5 rounded-lg bg-emerald-950 text-emerald-300 border border-emerald-500/40">0 Students</span>
+            </div>
+            <p class="text-[11px] text-slate-300 mt-0.5">Live overview of everyone signed up on your website, including their branch, batch, and attendance till today.</p>
+          </div>
+          <button id="btn-refresh-users-dir" type="button" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs px-3.5 py-2 rounded-xl shadow transition active:scale-95">
+            &#128260; Load / Refresh Users
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <input id="admin-users-search" type="text" placeholder="Search by student name or email..." class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400" />
+          <select id="admin-users-branch-filter" class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white font-bold">
+            <option value="ALL">All Branches</option>
+            <option value="Computer Engineering - Div I">Computer Engineering - Div I (Comps A)</option>
+            <option value="Computer Engineering - Div II">Computer Engineering - Div II (Comps B)</option>
+            <option value="Computer Engineering - Div III">Computer Engineering - Div III (Comps C)</option>
+            <option value="Mechanical Engineering">Mechanical Engineering</option>
+            <option value="Information Technology">Information Technology</option>
+            <option value="Electronics and Telecommunication">Electronics and Telecommunication</option>
+            <option value="Basic Sciences and Humanities">Basic Sciences and Humanities</option>
+          </select>
+        </div>
+
+        <div class="overflow-x-auto border border-slate-800 rounded-xl max-h-96 overflow-y-auto">
+          <table class="w-full text-left text-xs border-collapse min-w-[680px]">
+            <thead class="sticky top-0 z-10">
+              <tr class="bg-slate-900 text-slate-400 border-b border-slate-800 uppercase text-[10px]">
+                <th class="py-2.5 px-3">Student Name</th>
+                <th class="py-2.5 px-3">Email</th>
+                <th class="py-2.5 px-3">Branch &amp; Batch</th>
+                <th class="py-2.5 px-3 text-center">Attendance %</th>
+                <th class="py-2.5 px-3 text-center">Missed</th>
+                <th class="py-2.5 px-3 text-right">Last Active</th>
+              </tr>
+            </thead>
+            <tbody id="admin-users-dir-tbody" class="divide-y divide-slate-800 text-slate-200">
+              <tr><td colspan="6" class="py-4 px-3 text-slate-500 text-center">Click <b>Load / Refresh Users</b> to view all registered students.</td></tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </div>
@@ -731,6 +779,7 @@ let ttSelectedDay = "MON";
 let globalHolidaysCache = {};
 let branchOverridesCache = {};
 let adminsCache = {};
+let allRegisteredUsersCache = [];
 
 async function legacySaltedHash(str) {
   const data = new TextEncoder().encode(`${LEGACY_PEPPER}:${str.trim()}`);
@@ -958,20 +1007,20 @@ function getExamPeriodInfo(isoDate) {
   return null;
 }
 
-function getHolidayName(isoDate) {
-  if (currentUser) {
-    if (currentUser.removedHolidays && currentUser.removedHolidays[isoDate]) return null;
-    if (currentUser.customHolidays && currentUser.customHolidays[isoDate]) return currentUser.customHolidays[isoDate];
+function getHolidayName(isoDate, userObj = currentUser) {
+  if (userObj) {
+    if (userObj.removedHolidays && userObj.removedHolidays[isoDate]) return null;
+    if (userObj.customHolidays && userObj.customHolidays[isoDate]) return userObj.customHolidays[isoDate];
   }
   if (globalHolidaysCache && globalHolidaysCache[isoDate]) return globalHolidaysCache[isoDate];
   return BASE_HOLIDAYS[isoDate] || null;
 }
 
-function isNonInstructionalDay(isoDate) {
+function isNonInstructionalDay(isoDate, userObj = currentUser) {
   return (
     isBeforeTermStart(isoDate) || isAfterTermEnd(isoDate) ||
     (currentSem === "Semester I" && isoDate > SEM1_LAST_INSTRUCTION_DATE) ||
-    Boolean(getHolidayName(isoDate)) || Boolean(getExamPeriodInfo(isoDate))
+    Boolean(getHolidayName(isoDate, userObj)) || Boolean(getExamPeriodInfo(isoDate))
   );
 }
 
@@ -992,11 +1041,11 @@ function computeSem1WorkingDaysSummary() {
   return { totalWorkingDays, completedWorkingDays, remainingWorkingDays };
 }
 
-function computeLecturesHeldTillToday(sem) {
+function computeLecturesHeldTillToday(sem, userObj = currentUser) {
   const heldByShort = {};
   const courses = SEMESTER_DATA[sem] || [];
   courses.forEach(c => { heldByShort[c.short] = 0; });
-  if (sem !== "Semester I" || !currentUser) return heldByShort;
+  if (sem !== "Semester I" || !userObj) return heldByShort;
 
   const todayIso = getTodayIsoLocal();
   const effectiveEndIso = todayIso < SEM1_LAST_INSTRUCTION_DATE ? todayIso : SEM1_LAST_INSTRUCTION_DATE;
@@ -1010,8 +1059,8 @@ function computeLecturesHeldTillToday(sem) {
     const m = String(d.getMonth() + 1).padStart(2, "0");
     const day = String(d.getDate()).padStart(2, "0");
     const iso = `${y}-${m}-${day}`;
-    if (isNonInstructionalDay(iso)) continue;
-    const { isOff, units } = getMergedDaySlots(iso, sem);
+    if (isNonInstructionalDay(iso, userObj)) continue;
+    const { isOff, units } = getMergedDaySlots(iso, sem, userObj);
     if (isOff) continue;
     units.forEach(u => {
       if (u.short && !u.isCustomExtra) {
@@ -1026,25 +1075,25 @@ function purgeNonInstructionalDates(user) {
   if (!user) return;
   const shouldPurge = (iso) => (
     iso < SEM1_START_DATE || iso > SEM1_LAST_INSTRUCTION_DATE ||
-    Boolean(getHolidayName(iso)) || EXAM_PERIODS.some(([s, e]) => iso >= s && iso <= e)
+    Boolean(getHolidayName(iso, user)) || EXAM_PERIODS.some(([s, e]) => iso >= s && iso <= e)
   );
   if (user.dailyLogs) Object.keys(user.dailyLogs).forEach(iso => { if (shouldPurge(iso)) delete user.dailyLogs[iso]; });
   if (user.dailyTicks) Object.keys(user.dailyTicks).forEach(iso => { if (shouldPurge(iso)) delete user.dailyTicks[iso]; });
   if (user.slot7Map) Object.keys(user.slot7Map).forEach(iso => { if (shouldPurge(iso)) delete user.slot7Map[iso]; });
 }
 
-function computeCalendarTotalsForSem(sem) {
+function computeCalendarTotalsForSem(sem, userObj = currentUser) {
   const calMissedByShort = {}; const calExtraAttendedByShort = {}; const calExtraMissedByShort = {};
   const courses = SEMESTER_DATA[sem] || [];
   courses.forEach(c => { calMissedByShort[c.short] = 0; calExtraAttendedByShort[c.short] = 0; calExtraMissedByShort[c.short] = 0; });
-  if (sem !== "Semester I" || !currentUser) return { calMissedByShort, calExtraAttendedByShort, calExtraMissedByShort };
+  if (sem !== "Semester I" || !userObj) return { calMissedByShort, calExtraAttendedByShort, calExtraMissedByShort };
 
-  const allDates = new Set([...Object.keys(currentUser.dailyTicks || {}), ...Object.keys(currentUser.slot7Map || {})]);
+  const allDates = new Set([...Object.keys(userObj.dailyTicks || {}), ...Object.keys(userObj.slot7Map || {})]);
   allDates.forEach(isoDate => {
-    if (isNonInstructionalDay(isoDate)) return;
-    const { isOff, units } = getMergedDaySlots(isoDate, sem);
+    if (isNonInstructionalDay(isoDate, userObj)) return;
+    const { isOff, units } = getMergedDaySlots(isoDate, sem, userObj);
     if (isOff) return;
-    const dayTicks = (currentUser.dailyTicks && currentUser.dailyTicks[isoDate]) || {};
+    const dayTicks = (userObj.dailyTicks && userObj.dailyTicks[isoDate]) || {};
     units.forEach(u => {
       if (!u.short) return;
       const isTickedMissed = u.indices.some(i => Boolean(dayTicks[i]));
@@ -1057,6 +1106,96 @@ function computeCalendarTotalsForSem(sem) {
     });
   });
   return { calMissedByShort, calExtraAttendedByShort, calExtraMissedByShort };
+}
+
+function computeSummaryForAnyUser(u) {
+  const sem = "Semester I";
+  const courses = SEMESTER_DATA[sem] || [];
+  const userSem = (u.semData && u.semData[sem]) || {};
+  const globalExtras = u.globalExtras || {};
+  const targetPct = Math.max(75, Math.min(100, parseInt(u.targetPct || 75)));
+  const { calMissedByShort, calExtraAttendedByShort, calExtraMissedByShort } = computeCalendarTotalsForSem(sem, u);
+  const heldTillTodayByShort = computeLecturesHeldTillToday(sem, u);
+
+  let totEff = 0;
+  let totHeld = 0;
+  let totMissed = 0;
+
+  courses.forEach(c => {
+    const rec = userSem[c.code] || { unattended: 0, extra: 0, manualUnattended: 0, manualExtra: 0 };
+    const calMissed = parseInt(calMissedByShort[c.short]) || 0;
+    const calExtraAttended = parseInt(calExtraAttendedByShort[c.short]) || 0;
+    const calExtraMissed = parseInt(calExtraMissedByShort[c.short]) || 0;
+    const manualMissed = Math.max(0, parseInt(rec.manualUnattended) || 0);
+    const manualExtra = parseInt(rec.manualExtra) || 0;
+
+    const manualExtraAttended = Math.max(0, manualExtra);
+    const manualExtraMissed = Math.abs(Math.min(0, manualExtra));
+    const addedExtra = Math.max(0, parseInt(globalExtras[c.code]) || 0);
+
+    const totalExtraAttended = calExtraAttended + manualExtraAttended + addedExtra;
+    const totalExtraMissed = calExtraMissed + manualExtraMissed;
+
+    const baseHeldTillToday = heldTillTodayByShort[c.short] || 0;
+    const rawUnattended = calMissed + manualMissed + totalExtraMissed;
+
+    const heldTillToday = Math.max(baseHeldTillToday + totalExtraAttended + totalExtraMissed, rawUnattended);
+    const unattended = Math.min(heldTillToday, rawUnattended);
+    const effAttended = Math.max(0, heldTillToday - unattended);
+
+    totEff += effAttended;
+    totHeld += heldTillToday;
+    totMissed += unattended;
+  });
+
+  const overallPct = totHeld > 0 ? Number(((totEff / totHeld) * 100).toFixed(2)) : 100.00;
+  return { overallPct, totMissed, totHeld, targetPct, isSafe: overallPct >= targetPct };
+}
+
+function renderRegisteredUsersTable() {
+  const tbody = document.getElementById("admin-users-dir-tbody");
+  const badge = document.getElementById("admin-users-count-badge");
+  if (!tbody) return;
+
+  const q = (document.getElementById("admin-users-search")?.value || "").trim().toLowerCase();
+  const branchFilter = document.getElementById("admin-users-branch-filter")?.value || "ALL";
+
+  const filtered = allRegisteredUsersCache.filter(u => {
+    const normBranch = normalizeBranchName(u.branch);
+    if (branchFilter !== "ALL" && normBranch !== branchFilter) return false;
+    if (q) {
+      const matchName = (u.name || "").toLowerCase().includes(q);
+      const matchEmail = (u.email || "").toLowerCase().includes(q);
+      if (!matchName && !matchEmail) return false;
+    }
+    return true;
+  });
+
+  if (badge) badge.textContent = `${filtered.length} Student${filtered.length === 1 ? "" : "s"}`;
+
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="6" class="py-4 px-3 text-slate-500 text-center">No matching students found.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(u => {
+    const lastSeen = u.updatedAt ? new Date(u.updatedAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—";
+    const summary = u._summary || { overallPct: 100, totMissed: 0, targetPct: 75, isSafe: true };
+    const pctColor = summary.isSafe ? "text-emerald-400" : "text-amber-400";
+    return `
+      <tr class="hover:bg-slate-900/70 transition">
+        <td class="py-2.5 px-3 font-bold text-white">${escapeHTML(u.name || "Student")}</td>
+        <td class="py-2.5 px-3 text-sky-300 font-medium">${escapeHTML(u.email)}</td>
+        <td class="py-2.5 px-3">
+          <div class="font-semibold text-slate-200">${escapeHTML(normalizeBranchName(u.branch))}</div>
+          <div class="text-[10px] text-slate-400">${escapeHTML(u.batch || "Batch A")} &bull; Target ${summary.targetPct}%</div>
+        </td>
+        <td class="py-2.5 px-3 text-center font-black ${pctColor}">${summary.overallPct.toFixed(2)}%</td>
+        <td class="py-2.5 px-3 text-center font-bold text-amber-300">${summary.totMissed}</td>
+        <td class="py-2.5 px-3 text-right text-slate-400 text-[11px]">${escapeHTML(lastSeen)}</td>
+      </tr>
+    `;
+  }).join("");
 }
 
 function getWeekType(isoDate) {
@@ -1078,7 +1217,6 @@ function getSessionKind(entryText) {
   return "theory";
 }
 
-// SMART SHORT-FORM FORMATTER
 function formatSlotEntry(rawText, semCourses = SEMESTER_DATA["Semester I"]) {
   if (!rawText) return "";
   const trimmed = String(rawText).trim();
@@ -1219,7 +1357,7 @@ function ensureUserSemData(user) {
 
   purgeNonInstructionalDates(user);
 
-  const { calMissedByShort, calExtraAttendedByShort } = computeCalendarTotalsForSem("Semester I");
+  const { calMissedByShort, calExtraAttendedByShort } = computeCalendarTotalsForSem("Semester I", user);
 
   Object.keys(SEMESTER_DATA).forEach(sem => {
     if (!user.semData[sem]) user.semData[sem] = {};
@@ -1336,6 +1474,7 @@ function updateHeaderMeta() {
   const role = getUserAdminRole();
   const adminBtn = document.getElementById("btn-toggle-admin-panel");
   const superBox = document.getElementById("super-admin-only-box");
+  const superUsersBox = document.getElementById("super-admin-users-box");
   const overrideBranchSel = document.getElementById("override-branch");
   const heading = document.getElementById("admin-panel-heading");
 
@@ -1344,10 +1483,12 @@ function updateHeaderMeta() {
     adminBtn.innerHTML = role.isSuper ? "&#128273; Super Admin Panel" : `&#128273; CR Admin (${escapeHTML(role.branch)})`;
     if (role.isSuper) {
       superBox?.classList.remove("hidden");
+      superUsersBox?.classList.remove("hidden");
       if (overrideBranchSel) overrideBranchSel.disabled = false;
       if (heading) heading.textContent = "Super Admin Control Panel";
     } else {
       superBox?.classList.add("hidden");
+      superUsersBox?.classList.add("hidden");
       if (overrideBranchSel) {
         overrideBranchSel.value = role.branch;
         overrideBranchSel.disabled = true;
@@ -1648,16 +1789,16 @@ window.selectDate = function(iso) {
   renderAll();
 };
 
-function getMergedDaySlots(isoDate, semOverride = null) {
+function getMergedDaySlots(isoDate, semOverride = null, userObj = currentUser) {
   const activeSem = semOverride || currentSem;
-  if (activeSem === "Semester I" && isNonInstructionalDay(isoDate)) return { dow: 0, isOff: true, units: [] };
+  if (activeSem === "Semester I" && isNonInstructionalDay(isoDate, userObj)) return { dow: 0, isOff: true, units: [] };
   const dObj = new Date(isoDate + "T00:00:00");
   const dow = (dObj.getDay() + 6) % 7;
-  if (dow >= 5 || getHolidayName(isoDate)) return { dow, isOff: true, units: [] };
+  if (dow >= 5 || getHolidayName(isoDate, userObj)) return { dow, isOff: true, units: [] };
 
   const dayKey = ["MON", "TUE", "WED", "THR", "FRI"][dow];
   const wkType = getWeekType(isoDate);
-  const branchKey = normalizeBranchName(currentUser?.branch);
+  const branchKey = normalizeBranchName(userObj?.branch);
   const branchGrids = TIMETABLES_DB[branchKey] || TIMETABLES_DB["Computer Engineering - Div I"];
 
   const grid = wkType === "Even Week" ? (branchGrids.EVEN || {}) : (branchGrids.ODD || {});
@@ -1666,9 +1807,9 @@ function getMergedDaySlots(isoDate, semOverride = null) {
   const dateOverrideSlots = branchOverridesCache?.[brEncoded]?.[isoDate]?.slots || null;
   const rawSlots = dateOverrideSlots || defaultDaySlots;
 
-  const batchLetter = (currentUser?.batch || "Batch A").slice(-1).toUpperCase();
+  const batchLetter = (userObj?.batch || "Batch A").slice(-1).toUpperCase();
   const courses = SEMESTER_DATA[activeSem] || [];
-  const rawSlot7 = (currentUser?.slot7Map && currentUser.slot7Map[isoDate]) || "";
+  const rawSlot7 = (userObj?.slot7Map && userObj.slot7Map[isoDate]) || "";
   const savedSlot7 = rawSlot7 ? (matchSubjectShort(rawSlot7, courses) || formatSlotEntry(rawSlot7, courses)) : "";
 
   const extracted = rawSlots.map((raw, idx) => {
@@ -1685,7 +1826,6 @@ function getMergedDaySlots(isoDate, semOverride = null) {
   let i = 0;
   while (i < extracted.length) {
     const curr = extracted[i];
-    // Relaxed bound `< 9` (extracted.length) allowing index 7 and index 8 to merge if shorts match.
     if (curr.short && i + 1 < extracted.length && extracted[i + 1].short === curr.short && (extracted[i + 1].kind === curr.kind || extracted[i + 1].idx === 8)) {
       let endI = i + 1;
       while (endI < extracted.length && extracted[endI].short === curr.short && (extracted[endI].kind === curr.kind || extracted[endI].idx === 8)) endI++;
@@ -1882,7 +2022,7 @@ function renderTimetableSection(statsMap, targetPct) {
     const kind = getSessionKind(displayText);
     let span = 1;
 
-    if (short && i < 9) { // Relaxed to 9 to allow slot 7 and 8 to merge in Cards
+    if (short && i < 9) {
       while (i + span < 9) {
         const nextRaw = daySlots[i + span] || "";
         const nextExt = extractBatchEntry(nextRaw, batchLetter);
@@ -1941,7 +2081,7 @@ function renderTimetableSection(statsMap, targetPct) {
       const { text } = extractBatchEntry(dRaw, batchLetter);
       const sf = matchSubjectShort(text, courses);
       const kind = getSessionKind(text);
-      if (sf && s < 9) { // Relaxed to 9 to allow slot 7 and 8 to merge in Grid
+      if (sf && s < 9) {
         let sp = 1;
         while (s + sp < 9) {
           const nextRaw = dSlots[s + sp] || "";
@@ -2322,6 +2462,28 @@ function setupEventListeners() {
       alert("Failed to save admin role: " + e.message);
     }
   });
+
+  document.getElementById("btn-refresh-users-dir")?.addEventListener("click", async () => {
+    if (!currentUser || currentUser.email.toLowerCase() !== SUPER_ADMIN_EMAIL) return;
+    const tbody = document.getElementById("admin-users-dir-tbody");
+    if (!tbody) return;
+    tbody.innerHTML = `<tr><td colspan="6" class="py-4 px-3 text-sky-400 text-center font-bold">Loading registered students...</td></tr>`;
+    try {
+      const snap = await db.ref("users").once("value");
+      const rawUsers = Object.values(snap.val() || {}).filter(u => u && u.email);
+      rawUsers.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      allRegisteredUsersCache = rawUsers.map(u => ({
+        ...u,
+        _summary: computeSummaryForAnyUser(u)
+      }));
+      renderRegisteredUsersTable();
+    } catch (e) {
+      tbody.innerHTML = `<tr><td colspan="6" class="py-4 px-3 text-red-400 text-center font-bold">Error: ${escapeHTML(e.message)} (Make sure /users .read rule is published in Firebase)</td></tr>`;
+    }
+  });
+
+  document.getElementById("admin-users-search")?.addEventListener("input", () => renderRegisteredUsersTable());
+  document.getElementById("admin-users-branch-filter")?.addEventListener("change", () => renderRegisteredUsersTable());
 
   document.getElementById("btn-add-global-holiday")?.addEventListener("click", async () => {
     const iso = document.getElementById("global-holiday-date").value;
