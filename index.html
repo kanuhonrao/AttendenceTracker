@@ -231,7 +231,7 @@
       <div class="flex items-center justify-between border-b border-slate-800 pb-3">
         <div>
           <h2 id="admin-panel-heading" class="text-base sm:text-lg font-black text-purple-400">&#128273; Admin Control Panel</h2>
-          <p class="text-xs text-slate-400 mt-0.5">Manage universal holidays, branch CR permissions, temporary date-specific overrides, and registered students.</p>
+          <p class="text-xs text-slate-400 mt-0.5">Manage universal holidays, branch CR permissions, temporary date-specific overrides (including weekends), and registered students.</p>
         </div>
       </div>
 
@@ -239,7 +239,7 @@
         <div id="super-admin-only-box" class="bg-slate-950/90 border border-slate-800 rounded-xl p-4 space-y-4">
           <div class="space-y-2.5">
             <div class="text-xs font-black uppercase tracking-wider text-purple-300">1. Assign / Remove Branch Admin (CR)</div>
-            <p class="text-[11px] text-slate-300">Enter a CR's Gmail so they can edit day-specific schedules for their branch:</p>
+            <p class="text-[11px] text-slate-300">Enter a CR's Gmail so they can edit day-specific schedules (including weekends) for their branch:</p>
             <input id="admin-assign-email" type="email" placeholder="cr.student@gmail.com" class="w-full bg-slate-800 border border-slate-600 rounded-xl px-3 py-2 text-xs text-white" />
             <select id="admin-assign-branch" class="w-full bg-slate-800 border border-slate-600 rounded-xl px-3 py-2 text-xs text-white">
               <option value="Computer Engineering - Div I">Computer Engineering - Div I (Comps A)</option>
@@ -272,13 +272,14 @@
         </div>
 
         <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-4 space-y-3">
-          <div class="text-xs font-black uppercase tracking-wider text-sky-400">Temporary Day-Specific Schedule Override</div>
+          <div class="text-xs font-black uppercase tracking-wider text-sky-400">Temporary Day-Specific Schedule Override (Weekdays &amp; Weekends)</div>
           <p class="text-[11px] text-slate-300 leading-relaxed">
-            Type short-forms in any slot (e.g. <b>fem</b>, <b>bede</b>, <b>uhv</b>, <b>ap</b>, <b>ec</b>, <b>eg</b>, <b>cp</b>, <b>ws</b>). Only the specific slots you edit will show the <b>CR OVERRIDE</b> badge!
+            Pick any date (including Saturday/Sunday) and type short-forms (<b>ec</b>, <b>fem</b>, <b>bede</b>, <b>uhv</b>, <b>ap</b>, <b>eg</b>, <b>cp</b>, <b>ws</b>). Super Admin can pick <b>ALL BRANCHES</b> for uniform college-wide lectures!
           </p>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <input id="override-date" type="date" min="2026-09-07" max="2026-12-04" class="bg-slate-800 border border-slate-600 rounded-xl px-3 py-2 text-xs text-white font-bold" />
             <select id="override-branch" class="bg-slate-800 border border-slate-600 rounded-xl px-3 py-2 text-xs text-white font-bold">
+              <option id="opt-all-branches" value="ALL_BRANCHES">ALL BRANCHES (Uniform College-Wide)</option>
               <option value="Computer Engineering - Div I">Comps Div I (A)</option>
               <option value="Computer Engineering - Div II">Comps Div II (B)</option>
               <option value="Computer Engineering - Div III">Comps Div III (C)</option>
@@ -300,7 +301,7 @@
         </div>
       </div>
 
-      <!-- 3. Super Admin Registered Students Directory (Only visible to Super Admin) -->
+      <!-- 3. Super Admin Registered Students Directory -->
       <div id="super-admin-users-box" class="bg-slate-950/90 border border-slate-800 rounded-xl p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -474,9 +475,9 @@
       <div class="flex flex-wrap gap-3 text-xs font-bold bg-slate-800/60 p-3.5 rounded-xl border border-slate-700">
         <span class="flex items-center gap-2"><span class="w-3.5 h-3.5 rounded bg-red-500 inline-block"></span> Red ('HOL' / 'WKND'): Holiday &amp; Weekend</span>
         <span class="flex items-center gap-2"><span class="w-3.5 h-3.5 rounded bg-purple-600 border border-purple-400 inline-block"></span> Purple ('MSE' / 'PRAC' / 'ESE'): Midsem, Practical &amp; Endsem</span>
-        <span class="flex items-center gap-2"><span class="w-3.5 h-3.5 rounded bg-emerald-500 inline-block"></span> Green ('ATT'): Past/Today Attended (0 Missed)</span>
+        <span class="flex items-center gap-2"><span class="w-3.5 h-3.5 rounded bg-emerald-500 inline-block"></span> Green ('ATT' / 'SPL'): Past/Today Attended (0 Missed)</span>
         <span class="flex items-center gap-2"><span class="w-3.5 h-3.5 rounded bg-amber-400 inline-block"></span> Yellow ('F' / Short-Form): Unattended</span>
-        <span class="flex items-center gap-2"><span class="w-3.5 h-3.5 rounded bg-blue-500 inline-block"></span> Blue ('EVEN' / 'ODD'): Upcoming Working Lecture Day</span>
+        <span class="flex items-center gap-2"><span class="w-3.5 h-3.5 rounded bg-blue-500 inline-block"></span> Blue ('EVEN' / 'ODD' / 'SPL'): Upcoming Working / Special Weekend Day</span>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -514,7 +515,7 @@
           <div id="inspector-personal-holiday-mount"></div>
 
           <p class="text-xs text-slate-300 leading-relaxed font-medium">
-            Continuous identical sessions merge into <b>1 Bulk Unit</b>. Tick the checkbox beside any class (including 4–5 PM extra lectures) you missed on this date—it automatically updates the main table above!
+            Continuous identical sessions merge into <b>1 Bulk Unit</b>. Tick the checkbox beside any class (including 4–5 PM extra lectures or special weekend classes) you missed on this date—it automatically updates the main table above!
           </p>
 
           <div id="daily-slots-container" class="space-y-2.5"></div>
@@ -648,6 +649,8 @@ const TIME_SLOTS = [
   "5 (14:00 - 15:00)", "6 (15:00 - 16:00)", "7 (16:00 - 17:00)"
 ];
 
+const EMPTY_WEEKEND_SLOTS = ["", "", "SHORT BREAK", "", "", "LUNCH BREAK", "", "", ""];
+
 const COMP1_EVEN = {
   MON: ["AP", "Lab EC (A) / Lab AP (B) / FEM-I Tut (C)", "SHORT BREAK", "FEM-I", "EG", "LUNCH BREAK", "Lab CP (A) / Lab EG (B) / Lab BEDE (C)", "Lab CP (A) / Lab EG (B) / Lab BEDE (C)", "Remedial Lecture"],
   TUE: ["EC", "EG", "SHORT BREAK", "BEDE", "FEM-I", "LUNCH BREAK", "Lab AP (A) / FEM-I Tut (B) / Lab EC (C)", "UHV", "FE Mentoring Slot"],
@@ -780,6 +783,13 @@ let globalHolidaysCache = {};
 let branchOverridesCache = {};
 let adminsCache = {};
 let allRegisteredUsersCache = [];
+
+function hasActiveDateOverride(isoDate, branch) {
+  const brKey = encodeKey(normalizeBranchName(branch));
+  const ov = branchOverridesCache?.[brKey]?.[isoDate]?.slots;
+  if (!ov || !Array.isArray(ov)) return false;
+  return ov.some((s, idx) => idx !== 2 && idx !== 5 && String(s || "").trim() !== "");
+}
 
 async function legacySaltedHash(str) {
   const data = new TextEncoder().encode(`${LEGACY_PEPPER}:${str.trim()}`);
@@ -1033,7 +1043,8 @@ function computeSem1WorkingDaysSummary() {
   for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
     const y = d.getFullYear(); const m = String(d.getMonth() + 1).padStart(2, "0"); const day = String(d.getDate()).padStart(2, "0");
     const iso = `${y}-${m}-${day}`; const dow = (d.getDay() + 6) % 7;
-    if (dow < 5 && !getHolidayName(iso) && !getExamPeriodInfo(iso)) {
+    const hasWeekendOv = dow >= 5 && hasActiveDateOverride(iso, currentUser?.branch);
+    if ((dow < 5 || hasWeekendOv) && !getHolidayName(iso) && !getExamPeriodInfo(iso)) {
       totalWorkingDays++;
       if (iso <= todayIso) completedWorkingDays++; else remainingWorkingDays++;
     }
@@ -1277,7 +1288,7 @@ function extractBatchEntry(raw, batchLetter) {
 function matchSubjectShort(text, semCourses = SEMESTER_DATA["Semester I"]) {
   if (!text) return null;
   const up = text.trim().toUpperCase();
-  if (!up || up.includes("REMEDIAL LECTURE") || up.includes("MENTORING SLOT") || up.includes("EXTRA LECTURE SLOT") || up.includes("SHORT BREAK") || up.includes("LUNCH BREAK")) return null;
+  if (!up || up.includes("REMEDIAL LECTURE") || up.includes("MENTORING SLOT") || up.includes("EXTRA LECTURE SLOT") || up.includes("SHORT BREAK") || up.includes("LUNCH BREAK") || up === "FREE SLOT") return null;
 
   if (/\b(WORKSHOP|WS-I|WS1|WS)\b/.test(up)) return semCourses.some(c => c.short === "WS-I") ? "WS-I" : null;
   if (/\b(BE&DE|BEDE|BEE)\b/.test(up)) return semCourses.some(c => c.short === "BEDE") ? "BEDE" : null;
@@ -1476,6 +1487,7 @@ function updateHeaderMeta() {
   const superBox = document.getElementById("super-admin-only-box");
   const superUsersBox = document.getElementById("super-admin-users-box");
   const overrideBranchSel = document.getElementById("override-branch");
+  const optAllBranches = document.getElementById("opt-all-branches");
   const heading = document.getElementById("admin-panel-heading");
 
   if (role) {
@@ -1484,11 +1496,13 @@ function updateHeaderMeta() {
     if (role.isSuper) {
       superBox?.classList.remove("hidden");
       superUsersBox?.classList.remove("hidden");
+      if (optAllBranches) optAllBranches.hidden = false;
       if (overrideBranchSel) overrideBranchSel.disabled = false;
       if (heading) heading.textContent = "Super Admin Control Panel";
     } else {
       superBox?.classList.add("hidden");
       superUsersBox?.classList.add("hidden");
+      if (optAllBranches) optAllBranches.hidden = true;
       if (overrideBranchSel) {
         overrideBranchSel.value = role.branch;
         overrideBranchSel.disabled = true;
@@ -1509,17 +1523,26 @@ function renderOverrideSlotsEditor() {
   if (!dtInput.value) dtInput.value = selectedCalDate;
 
   const iso = dtInput.value;
-  const branch = normalizeBranchName(brSel.value);
+  const isAllBranches = brSel.value === "ALL_BRANCHES";
+  const branch = isAllBranches ? normalizeBranchName(currentUser?.branch) : normalizeBranchName(brSel.value);
   const brKey = encodeKey(branch);
   const existingOverride = branchOverridesCache?.[brKey]?.[iso]?.slots || null;
 
   const dObj = new Date(iso + "T00:00:00");
   const dow = (dObj.getDay() + 6) % 7;
-  const dayKey = dow < 5 ? ["MON", "TUE", "WED", "THR", "FRI"][dow] : "MON";
-  const wkType = getWeekType(iso);
-  const branchGrids = TIMETABLES_DB[branch] || TIMETABLES_DB["Computer Engineering - Div I"];
-  const defaultGrid = wkType === "Even Week" ? (branchGrids.EVEN || {}) : (branchGrids.ODD || {});
-  const defaultSlots = defaultGrid[dayKey] || [];
+  const isWeekend = dow >= 5;
+
+  let defaultSlots;
+  if (isWeekend) {
+    defaultSlots = [...EMPTY_WEEKEND_SLOTS];
+  } else {
+    const dayKey = ["MON", "TUE", "WED", "THR", "FRI"][dow];
+    const wkType = getWeekType(iso);
+    const branchGrids = TIMETABLES_DB[branch] || TIMETABLES_DB["Computer Engineering - Div I"];
+    const defaultGrid = wkType === "Even Week" ? (branchGrids.EVEN || {}) : (branchGrids.ODD || {});
+    defaultSlots = defaultGrid[dayKey] || [...EMPTY_WEEKEND_SLOTS];
+  }
+
   const baseSlots = existingOverride || defaultSlots;
 
   listEl.innerHTML = TIME_SLOTS.map((slotLabel, idx) => {
@@ -1531,7 +1554,7 @@ function renderOverrideSlotsEditor() {
       <div class="flex items-center gap-2">
         <span class="w-36 text-[10px] font-bold ${isSlotModified ? 'text-purple-300' : 'text-slate-400'} shrink-0">${escapeHTML(slotLabel)} ${isSlotModified ? '★' : ''}</span>
         <input type="text" data-slot-idx="${idx}" value="${escapeHTML(val)}" ${isBreak ? "readonly" : ""}
-          placeholder="e.g. fem, bede, uhv, ap, ec..."
+          placeholder="${isWeekend ? 'Weekend slot (e.g. EC, FEM, BEDE...)' : 'e.g. fem, bede, uhv, ap, ec...'}"
           onchange="this.value = formatSlotEntry(this.value)"
           class="override-slot-input flex-1 bg-slate-800 border ${isSlotModified ? 'border-purple-500' : 'border-slate-700'} rounded-lg px-2.5 py-1 text-xs text-white font-semibold" />
       </div>
@@ -1745,8 +1768,8 @@ function renderCalendarGrid() {
   for (let d = 1; d <= daysInMonth; d++) {
     const iso = `${year}-${String(month).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
     const dow = (startOffset + d - 1) % 7;
-    const isSunday = dow === 6;
     const isWeekend = dow >= 5;
+    const hasWeekendOv = isWeekend && hasActiveDateOverride(iso, currentUser?.branch);
     const isHoliday = Boolean(getHolidayName(iso));
     const isPreTerm = isBeforeTermStart(iso);
     const isPostTerm = isAfterTermEnd(iso);
@@ -1757,18 +1780,17 @@ function renderCalendarGrid() {
     const isSelected = iso === selectedCalDate;
 
     let bg = "bg-blue-600 text-white border-blue-400";
-    let sub = getWeekType(iso).split(" ")[0].toUpperCase();
+    let sub = hasWeekendOv ? "SPL" : getWeekType(iso).split(" ")[0].toUpperCase();
 
     if (isHoliday || isPreTerm) { bg = "bg-red-600 text-white border-red-400"; sub = "HOL"; }
-    else if (isSunday) { bg = "bg-red-600/90 text-white border-red-400"; sub = "WKND"; }
     else if (examInfo) { bg = "bg-purple-600 text-white border-purple-400"; sub = examInfo.code; }
-    else if (isWeekend) { bg = "bg-red-600/90 text-white border-red-400"; sub = "WKND"; }
+    else if (isWeekend && !hasWeekendOv) { bg = "bg-red-600/90 text-white border-red-400"; sub = "WKND"; }
     else if (isPostTerm) { bg = "bg-red-600/80 text-white border-red-400"; sub = "END"; }
     else if (bunkVal) { bg = "bg-amber-400 text-slate-950 border-amber-200"; sub = escapeHTML(bunkVal); }
-    else if (iso <= todayIso) { bg = "bg-emerald-600 text-white border-emerald-400"; sub = extraSlot7 ? `+${escapeHTML(extraSlot7)}` : "ATT"; }
+    else if (iso <= todayIso) { bg = "bg-emerald-600 text-white border-emerald-400"; sub = extraSlot7 ? `+${escapeHTML(extraSlot7)}` : (hasWeekendOv ? "SPL" : "ATT"); }
     else {
       bg = "bg-blue-600 text-white border-blue-400";
-      sub = extraSlot7 ? `+${escapeHTML(extraSlot7)}` : getWeekType(iso).split(" ")[0].toUpperCase();
+      sub = extraSlot7 ? `+${escapeHTML(extraSlot7)}` : (hasWeekendOv ? "SPL" : getWeekType(iso).split(" ")[0].toUpperCase());
     }
 
     const ring = isSelected ? "ring-2 ring-white scale-[1.04] z-10 shadow-lg" : "opacity-95 hover:opacity-100";
@@ -1794,19 +1816,27 @@ function getMergedDaySlots(isoDate, semOverride = null, userObj = currentUser) {
   if (activeSem === "Semester I" && isNonInstructionalDay(isoDate, userObj)) return { dow: 0, isOff: true, units: [] };
   const dObj = new Date(isoDate + "T00:00:00");
   const dow = (dObj.getDay() + 6) % 7;
-  if (dow >= 5 || getHolidayName(isoDate, userObj)) return { dow, isOff: true, units: [] };
+  if (getHolidayName(isoDate, userObj)) return { dow, isOff: true, units: [] };
 
-  const dayKey = ["MON", "TUE", "WED", "THR", "FRI"][dow];
-  const wkType = getWeekType(isoDate);
   const branchKey = normalizeBranchName(userObj?.branch);
-  const branchGrids = TIMETABLES_DB[branchKey] || TIMETABLES_DB["Computer Engineering - Div I"];
-
-  const grid = wkType === "Even Week" ? (branchGrids.EVEN || {}) : (branchGrids.ODD || {});
-  const defaultDaySlots = grid[dayKey] || [];
   const brEncoded = encodeKey(branchKey);
   const dateOverrideSlots = branchOverridesCache?.[brEncoded]?.[isoDate]?.slots || null;
-  const rawSlots = dateOverrideSlots || defaultDaySlots;
+  const hasWeekendOverride = dow >= 5 && hasActiveDateOverride(isoDate, branchKey);
 
+  if (dow >= 5 && !hasWeekendOverride) return { dow, isOff: true, units: [] };
+
+  const wkType = getWeekType(isoDate);
+  let defaultDaySlots;
+  if (dow >= 5) {
+    defaultDaySlots = [...EMPTY_WEEKEND_SLOTS];
+  } else {
+    const dayKey = ["MON", "TUE", "WED", "THR", "FRI"][dow];
+    const branchGrids = TIMETABLES_DB[branchKey] || TIMETABLES_DB["Computer Engineering - Div I"];
+    const grid = wkType === "Even Week" ? (branchGrids.EVEN || {}) : (branchGrids.ODD || {});
+    defaultDaySlots = grid[dayKey] || [...EMPTY_WEEKEND_SLOTS];
+  }
+
+  const rawSlots = dateOverrideSlots || defaultDaySlots;
   const batchLetter = (userObj?.batch || "Batch A").slice(-1).toUpperCase();
   const courses = SEMESTER_DATA[activeSem] || [];
   const rawSlot7 = (userObj?.slot7Map && userObj.slot7Map[isoDate]) || "";
@@ -1849,6 +1879,7 @@ function getMergedDaySlots(isoDate, semOverride = null, userObj = currentUser) {
 
 function renderDailyInspector(statsMap, targetPct) {
   const dObj = new Date(selectedCalDate + "T00:00:00");
+  const dow = (dObj.getDay() + 6) % 7;
   const wkType = getWeekType(selectedCalDate);
   const examInfo = getExamPeriodInfo(selectedCalDate);
   const holidayLabel = getHolidayName(selectedCalDate);
@@ -1856,9 +1887,10 @@ function renderDailyInspector(statsMap, targetPct) {
   const isFutureDay = selectedCalDate > todayIso;
 
   const { isOff, units } = getMergedDaySlots(selectedCalDate);
+  const isSpecialWeekend = dow >= 5 && !isOff;
 
   document.getElementById("inspected-date-title").textContent = `${dObj.toDateString()} ${isFutureDay ? "(Upcoming Day)" : ""}`;
-  document.getElementById("inspected-date-meta").textContent = `Schedule Status: ${holidayLabel ? holidayLabel : (examInfo ? `${examInfo.label}` : wkType)} | Your Batch: ${currentUser.batch}`;
+  document.getElementById("inspected-date-meta").textContent = `Schedule Status: ${holidayLabel ? holidayLabel : (examInfo ? `${examInfo.label}` : (isSpecialWeekend ? "Special Weekend Schedule [CR Override]" : wkType))} | Your Batch: ${currentUser.batch}`;
 
   const personalHolMount = document.getElementById("inspector-personal-holiday-mount");
   if (personalHolMount) {
@@ -1901,7 +1933,7 @@ function renderDailyInspector(statsMap, targetPct) {
   }
 
   if (isOff) {
-    container.innerHTML = `<div class="bg-red-950/70 border border-red-500 text-red-200 p-3.5 rounded-xl text-xs font-bold">Weekend (Saturday / Sunday) — No Regular Lectures</div>`;
+    container.innerHTML = `<div class="bg-red-950/70 border border-red-500 text-red-200 p-3.5 rounded-xl text-xs font-bold">Weekend (Saturday / Sunday) — No Regular Lectures. (Admins can schedule special weekend lectures via the Admin Panel.)</div>`;
     slot7Box.classList.add("hidden"); quickBtns.classList.add("hidden"); return;
   }
 
@@ -1912,7 +1944,7 @@ function renderDailyInspector(statsMap, targetPct) {
   container.innerHTML = units.map((u, uIdx) => {
     const isTicked = u.indices.some(i => Boolean(dayTicks[i]));
     const st = u.short ? statsMap[u.short] : null;
-    let statusHtml = `<span class="text-slate-400">Non-Credit / Free Slot (Editable in 4–5 PM box below)</span>`;
+    let statusHtml = `<span class="text-slate-400">Non-Credit / Free Slot</span>`;
     if (u.text.includes("BREAK")) statusHtml = `<span class="text-slate-400">Official Break</span>`;
     else if (st) {
       if (u.isCustomExtra) statusHtml = isTicked ? `<span class="text-amber-300 font-bold">+1 Missed to ${u.short} (Missed: ${st.unattended}/${st.heldTillToday} | ${st.pct}%)</span>` : `<span class="text-emerald-400 font-bold">+1 Attended to ${u.short} (Extra: ${st.personalExtra} | ${st.pct}%)</span>`;
@@ -2516,8 +2548,8 @@ function setupEventListeners() {
     const dt = document.getElementById("override-date").value;
     const role = getUserAdminRole();
     if (!role) return;
-    const branch = role.isSuper ? document.getElementById("override-branch").value : role.branch;
-    if (!dt || !branch) return;
+    const selectedBranch = role.isSuper ? document.getElementById("override-branch").value : role.branch;
+    if (!dt || !selectedBranch) return;
 
     const inputs = Array.from(document.querySelectorAll(".override-slot-input"));
     const slots = inputs.map(inp => {
@@ -2527,15 +2559,30 @@ function setupEventListeners() {
     });
 
     try {
-      await db.ref(`branch_overrides/${encodeKey(branch)}/${dt}`).set({
-        branch,
-        date: dt,
-        slots,
-        updatedBy: currentUser.email,
-        updatedAt: Date.now()
-      });
+      if (role.isSuper && selectedBranch === "ALL_BRANCHES") {
+        const updates = {};
+        Object.keys(TIMETABLES_DB).forEach(b => {
+          updates[`${encodeKey(b)}/${dt}`] = {
+            branch: b,
+            date: dt,
+            slots,
+            updatedBy: currentUser.email,
+            updatedAt: Date.now()
+          };
+        });
+        await db.ref("branch_overrides").update(updates);
+        document.getElementById("override-status-msg").textContent = `Published uniform schedule override for ALL BRANCHES on ${dt}!`;
+      } else {
+        await db.ref(`branch_overrides/${encodeKey(selectedBranch)}/${dt}`).set({
+          branch: selectedBranch,
+          date: dt,
+          slots,
+          updatedBy: currentUser.email,
+          updatedAt: Date.now()
+        });
+        document.getElementById("override-status-msg").textContent = `Published schedule override for ${selectedBranch} on ${dt}!`;
+      }
       renderOverrideSlotsEditor();
-      document.getElementById("override-status-msg").textContent = `Published schedule override for ${branch} on ${dt}!`;
       renderAll();
     } catch (e) {
       alert("Failed to publish override: " + e.message);
@@ -2546,12 +2593,21 @@ function setupEventListeners() {
     const dt = document.getElementById("override-date").value;
     const role = getUserAdminRole();
     if (!role) return;
-    const branch = role.isSuper ? document.getElementById("override-branch").value : role.branch;
-    if (!dt || !branch) return;
+    const selectedBranch = role.isSuper ? document.getElementById("override-branch").value : role.branch;
+    if (!dt || !selectedBranch) return;
     try {
-      await db.ref(`branch_overrides/${encodeKey(branch)}/${dt}`).remove();
+      if (role.isSuper && selectedBranch === "ALL_BRANCHES") {
+        const updates = {};
+        Object.keys(TIMETABLES_DB).forEach(b => {
+          updates[`${encodeKey(b)}/${dt}`] = null;
+        });
+        await db.ref("branch_overrides").update(updates);
+        document.getElementById("override-status-msg").textContent = `Restored default schedule for ALL BRANCHES on ${dt}.`;
+      } else {
+        await db.ref(`branch_overrides/${encodeKey(selectedBranch)}/${dt}`).remove();
+        document.getElementById("override-status-msg").textContent = `Restored default schedule for ${selectedBranch} on ${dt}.`;
+      }
       renderOverrideSlotsEditor();
-      document.getElementById("override-status-msg").textContent = `Restored default schedule for ${branch} on ${dt}.`;
       renderAll();
     } catch (e) {
       alert("Failed to clear override: " + e.message);
